@@ -100,21 +100,22 @@ mod.ensure_spillway_mission = function()
 end
 
 local function is_spillway_mission()
-	local mission = Managers.state.mission
+	local state = Managers and Managers.state
+	local mission = state and state.mission
 	local mission_name = mission and mission:mission_name()
 
 	if mission_name and string.find(mission_name, "spillway", 1, true) then
 		return true
 	end
 
-	local main_path = Managers.state.main_path
+	local main_path = state and state.main_path
 	local resource_name = main_path and main_path._main_path_resource_name
 
 	return resource_name ~= nil and string.find(resource_name, "spillway", 1, true) ~= nil
 end
 
 local function is_road_available(main_path, crossroad_id, road_id)
-	if crossroad_id == nil or road_id == nil then
+	if not main_path or crossroad_id == nil or road_id == nil then
 		return false
 	end
 
@@ -141,7 +142,8 @@ local SPILLWAY_MARKER_ALLOWLIST = {
 }
 
 local function get_active_path_markers()
-	local main_path = Managers.state.main_path
+	local state = Managers and Managers.state
+	local main_path = state and state.main_path
 	local path_markers = main_path and main_path._path_markers
 
 	if not path_markers then

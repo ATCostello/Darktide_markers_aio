@@ -252,37 +252,26 @@ template.update_function = function(parent, ui_renderer, widget, marker, templat
 	local distance = content.distance
 	local data = marker.data
 
-	local evolve_distance = template.evolve_distance
 	local style = widget.style
-
-	local can_interact = false
 
 	local scale_speed = 8
 	local scale_progress = content.scale_progress or 0
 	local line_of_sight_progress = content.line_of_sight_progress or 0
 
-	if distance <= evolve_distance and can_interact then
-		scale_progress = math.min(scale_progress + dt * scale_speed, 1)
-	else
-		scale_progress = math.max(scale_progress - dt * scale_speed, 0)
-	end
+	scale_progress = math.max(scale_progress - dt * scale_speed, 0)
 
-	marker.ignore_scale = false
-
-	local global_scale = marker.ignore_scale and 1 or marker.scale
+	local global_scale = marker.scale or 1
 
 	if template.check_line_of_sight then
 		if marker.raycast_initialized then
 			local raycast_result = marker.raycast_result
 			local line_of_sight_speed = 8
 
-			if raycast_result and not can_interact then
+			if raycast_result then
 				line_of_sight_progress = math.max(line_of_sight_progress - dt * line_of_sight_speed, 0)
 			else
 				line_of_sight_progress = math.min(line_of_sight_progress + dt * line_of_sight_speed, 1)
 			end
-		elseif not template.check_line_of_sight then
-			line_of_sight_progress = 1
 		end
 	else
 		line_of_sight_progress = 1
@@ -337,7 +326,7 @@ template.update_function = function(parent, ui_renderer, widget, marker, templat
 
 	content.line_of_sight_progress = line_of_sight_progress
 	content.scale_progress = scale_progress
-	widget.alpha_multiplier = line_of_sight_progress or 1
+	widget.alpha_multiplier = line_of_sight_progress
 	widget.visible = true
 
 	local smart_tag_system = mod.get_smart_tag_system()

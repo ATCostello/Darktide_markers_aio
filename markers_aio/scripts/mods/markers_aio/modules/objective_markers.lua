@@ -12,9 +12,14 @@ mod.update_objective_markers = function(self, marker)
 		return
 	end
 
+	local template = marker.template
+
+	if not template then
+		return
+	end
+
 	if marker.type ~= "objective" and marker.type ~= "hub_objective" then
-		local template = marker.template
-		if not (template and (template.name == "objective" or template.name == "hub_objective")) then
+		if not (template.name == "objective" or template.name == "hub_objective") then
 			return
 		end
 	end

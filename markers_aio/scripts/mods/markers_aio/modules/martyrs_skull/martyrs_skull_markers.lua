@@ -1,11 +1,5 @@
 local mod = get_mod("markers_aio")
 
-local HudElementWorldMarkers = require("scripts/ui/hud/elements/world_markers/hud_element_world_markers")
-local Pickups = require("scripts/settings/pickup/pickups")
-local HUDElementInteractionSettings = require("scripts/ui/hud/elements/interaction/hud_element_interaction_settings")
-local WorldMarkerTemplateInteraction =
-	require("scripts/ui/hud/elements/world_markers/templates/world_marker_template_interaction")
-local UIWidget = require("scripts/managers/ui/ui_widget")
 local AchievementCategories = require("scripts/settings/achievements/achievement_categories")
 
 local last_walkthrough_update = 0
@@ -18,7 +12,6 @@ mod.update_martyrs_skull_markers = function(self, marker)
 		return
 	end
 
-	local fs = mod.frame_settings
 	local frame = mod._aio_frame
 
 	if
@@ -34,9 +27,7 @@ mod.update_martyrs_skull_markers = function(self, marker)
 		end
 	end
 
-	if marker and self then
-		local unit = marker.unit
-
+	if marker then
 		local pickup_type = mod.get_marker_pickup_type(marker)
 
 		if pickup_type == "collectible_01_pickup" then
@@ -62,12 +53,16 @@ mod.update_martyrs_skull_markers = function(self, marker)
 	end
 end
 
-local function round(num, n)
-	return math.floor(num * 10 ^ n + 0.5) / 10 ^ n
+local ROUND_FACTOR_4DP = 10 ^ 4
+
+local function round_4dp(num)
+	return math.floor(num * ROUND_FACTOR_4DP + 0.5) / ROUND_FACTOR_4DP
 end
 
 local function vector3_equals_4dp(v1, v2)
-	return round(v1.x, 4) == round(v2.x, 4) and round(v1.y, 4) == round(v2.y, 4) and round(v1.z, 4) == round(v2.z, 4)
+	return round_4dp(v1.x) == round_4dp(v2.x)
+		and round_4dp(v1.y) == round_4dp(v2.y)
+		and round_4dp(v1.z) == round_4dp(v2.z)
 end
 
 local function wmarker_position(wmarker)
@@ -1869,11 +1864,8 @@ local need_skull_cache = {
 }
 
 local function compute_player_needs_skull()
-	local characters_needing = {}
-
-	-- Grab current players in-game
-	local player_manager = Managers.player
-	local player = Managers.player:local_player(1)
+	local player_manager = Managers and Managers.player
+	local player = player_manager and player_manager:local_player(1)
 
 	-- only show players needing skull if players are detected
 	if player_manager and player then
@@ -1883,18 +1875,23 @@ local function compute_player_needs_skull()
 
 		if achievement_manager then
 			local definitions = achievement_manager:achievement_definitions()
-			local mission = Managers.state.mission
+			local state = Managers and Managers.state
+			local mission = state and state.mission
 			local current_mission = mission and mission:mission_name()
-			for _, config in pairs(definitions) do
-				local id = config.id
-				local category = config.category
-				local category_config = AchievementCategories[category]
-				local parent_name = category_config.parent_name or category_config.name
 
-				if parent_name == "exploration" then
-					if config.icon and config.icon:match("missions_achievement_puzzle") then
-						if current_mission and config.stat_name and config.stat_name:match(current_mission) then
-							current_mission_martyrskull_achievement_id = config.id
+			if definitions then
+				for _, config in pairs(definitions) do
+					local category_config = config and config.category and AchievementCategories[config.category]
+
+					if category_config then
+						local parent_name = category_config.parent_name or category_config.name
+
+						if parent_name == "exploration" then
+							if config.icon and config.icon:match("missions_achievement_puzzle") then
+								if current_mission and config.stat_name and config.stat_name:match(current_mission) then
+									current_mission_martyrskull_achievement_id = config.id
+								end
+							end
 						end
 					end
 				end
@@ -1909,19 +1906,12 @@ local function compute_player_needs_skull()
 		local collected = false
 
 		if player_character_name then
-			-- set collected to achievement status
-
 			if player_usable and current_mission_martyrskull_achievement_id then
 				if
 					Managers.achievements:_achievement_completed(player_id, current_mission_martyrskull_achievement_id)
 				then
 					collected = true
 				end
-			end
-
-			if collected == false then
-				-- need to collect
-				characters_needing[#characters_needing + 1] = player_character_name
 			end
 		end
 
@@ -2053,7 +2043,9 @@ local MartyrsSkullMarkerGuideTemplate =
 mod.setup_walkthrough_markers = function(self)
 	table.clear(guide_check_cache)
 
-	self._level = Managers.state.mission:mission()
+	local state = Managers and Managers.state
+	local mission = state and state.mission
+	self._level = mission and mission:mission() or nil
 
 	if not self._level then
 		if fs.martyrs_skull_guide_enable == true then
@@ -2065,8 +2057,10 @@ mod.setup_walkthrough_markers = function(self)
 	local current_level_name = self._level.name
 	player_near_skull = false
 
-	for level_name, walkthrough_markers in pairs(maryrs_skull_walkthrough_markers) do
-		if current_level_name == level_name then
+	do
+		local walkthrough_markers = maryrs_skull_walkthrough_markers[current_level_name]
+
+		if walkthrough_markers then
 			local markers_enabled = fs.martyrs_skull_guide_markers_enable == true
 			local widget_enabled = fs.martyrs_skull_guide_enable == true
 

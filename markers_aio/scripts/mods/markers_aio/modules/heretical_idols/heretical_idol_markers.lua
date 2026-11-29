@@ -63,8 +63,20 @@ end
 DestructibleExtension._cb_world_markers_list_request = function(self, world_markers)
 	self._world_markers_list = world_markers
 end
+
+local function request_world_markers_list(self)
+	if not self then
+		return
+	end
+
+	self._aio_world_markers_list_callback = self._aio_world_markers_list_callback
+		or callback(self, "_cb_world_markers_list_request")
+
+	Managers.event:trigger("request_world_markers_list", self._aio_world_markers_list_callback)
+end
+
 DestructibleExtension._add_damage = function(self, damage_amount, attack_direction, force_destruction, attacking_unit)
-	Managers.event:trigger("request_world_markers_list", callback(self, "_cb_world_markers_list_request"))
+	request_world_markers_list(self)
 
 	local destruction_info = self._destruction_info
 	local unit = self._unit
@@ -121,7 +133,7 @@ DestructibleExtension._add_damage = function(self, damage_amount, attack_directi
 end
 
 DestructibleExtension.rpc_destructible_last_destruction = function(self)
-	Managers.event:trigger("request_world_markers_list", callback(self, "_cb_world_markers_list_request"))
+	request_world_markers_list(self)
 
 	Unit.flow_event(self._unit, "lua_last_destruction")
 
@@ -166,33 +178,38 @@ local add_templates = function()
 end
 
 mod.add_heretical_idol_marker = function(self, unit, section_id)
-	if fs.heretical_idol_enable then
-		HereticalIdolTemplate.section_id = section_id
-		local marker_type = HereticalIdolTemplate.name
+	if not fs.heretical_idol_enable or not section_id or not unit or not Unit.alive(unit) then
+		return
+	end
 
-		add_templates()
+	HereticalIdolTemplate.section_id = section_id
+	local marker_type = HereticalIdolTemplate.name
 
-		Managers.event:trigger("request_world_markers_list", callback(self, "_cb_world_markers_list_request"))
+	add_templates()
+	request_world_markers_list(self)
 
-		if section_id then
-			if Unit.alive(unit) then
-				if mod.current_heretical_idol_markers[section_id] == nil then
-					Managers.event:trigger("add_world_marker_unit", marker_type, unit)
-					mod.current_heretical_idol_markers[section_id] = unit
-				end
-			end
-		end
+	if mod.current_heretical_idol_markers[section_id] ~= unit then
+		Managers.event:trigger("add_world_marker_unit", marker_type, unit)
+		mod.current_heretical_idol_markers[section_id] = unit
 	end
 end
 
 mod.remove_heretical_idol_marker = function(self, unit, section_id)
+	if section_id and mod.current_heretical_idol_markers[section_id] == unit then
+		mod.current_heretical_idol_markers[section_id] = nil
+	end
+
 	if self and self._world_markers_list and unit then
 		for _, marker in pairs(self._world_markers_list) do
-			if marker.markers_aio_type and marker.markers_aio_type == "heretical_idol" then
-				if marker.unit and marker.unit == unit then
+			if marker and marker.markers_aio_type == "heretical_idol" then
+				if marker.unit == unit then
 					marker.draw = false
-					marker.widget.visible = false
-					marker.widget.alpha_multiplier = 0
+
+					if marker.widget then
+						marker.widget.visible = false
+						marker.widget.alpha_multiplier = 0
+					end
+
 					Managers.event:trigger("remove_world_marker", marker.id)
 				end
 			end

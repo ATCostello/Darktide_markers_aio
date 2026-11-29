@@ -10,22 +10,16 @@ local UIWidget = require("scripts/managers/ui/ui_widget")
 local fs = mod.frame_settings
 
 local get_max_distance = function()
-	local max_distance = fs.stimm_max_distance
-
-	if max_distance == nil then
-		max_distance = fs.stimm_max_distance
-	end
-
-	return max_distance
+	return fs.stimm_max_distance
 end
 
 local set_stimm_colours = function(marker, stimm_name, border_setting, r_setting, g_setting, b_setting)
-	local widget_icon_or_background = marker.widget.style.icon.color
+	local get_stimm_argb = mod.RecolorStimms and mod.RecolorStimms.get_stimm_argb_255
+	local argb = type(get_stimm_argb) == "function" and stimm_name and get_stimm_argb(stimm_name) or nil
 
 	-- if toggle background colour, then set the background as is
 	if fs.toggle_background_colour then
-		if mod.RecolorStimms then
-			local argb = mod.RecolorStimms.get_stimm_argb_255(stimm_name)
+		if argb then
 			mod.set_colour_argb(marker.widget.style.background.color, argb[1], argb[2], argb[3], argb[4])
 		else
 			mod.set_colour_argb(marker.widget.style.background.color, 255, fs[r_setting], fs[g_setting], fs[b_setting])
@@ -36,8 +30,7 @@ local set_stimm_colours = function(marker, stimm_name, border_setting, r_setting
 	if fs.toggle_background_colour then
 		mod.set_colour(marker.widget.style.icon.color, mod.lookup_colour(fs.marker_background_colour))
 	else
-		if mod.RecolorStimms then
-			local argb = mod.RecolorStimms.get_stimm_argb_255(stimm_name)
+		if argb then
 			mod.set_colour_argb(marker.widget.style.icon.color, argb[1], argb[2], argb[3], argb[4])
 		else
 			mod.set_colour_argb(marker.widget.style.icon.color, 255, fs[r_setting], fs[g_setting], fs[b_setting])
@@ -67,7 +60,7 @@ mod.update_stimm_markers = function(self, marker)
 		local data_type = marker.data and marker.data.type
 
 		if (pickup_type and stimm_types[pickup_type]) or (data_type and stimm_types[data_type]) then
-			local max_distance = get_max_distance()
+			local max_distance = get_max_distance() or 0
 
 			marker.markers_aio_type = "stimm"
 			marker.widget.alpha_multiplier = 0
@@ -92,11 +85,6 @@ mod.update_stimm_markers = function(self, marker)
 
 			self.max_distance = max_distance
 			marker.max_distance = max_distance
-
-			if self.fade_settings then
-				self.fade_settings.distance_max = max_distance
-				self.fade_settings.distance_min = max_distance - self.evolve_distance * 2
-			end
 
 			mod.set_colour(marker.widget.style.background.color, mod.lookup_colour(fs.marker_background_colour))
 

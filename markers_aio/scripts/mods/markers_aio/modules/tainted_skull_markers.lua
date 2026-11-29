@@ -14,6 +14,17 @@ mod.update_tainted_skull_markers = function(self, marker)
 
 	if marker and self then
 		local unit = marker.unit
+		local widget = marker.widget
+
+		if not widget or not widget.style or not widget.content then
+			return
+		end
+
+		local template = marker.template
+
+		if not template then
+			return
+		end
 
 		local pickup_type = mod.get_marker_pickup_type(marker)
 
@@ -76,12 +87,18 @@ mod.update_tainted_skull_markers = function(self, marker)
 				fs.event_colour_B
 			)
 
-			local max_distance = fs.event_max_distance
+			local max_distance = fs.event_max_distance or pt.max_distance or 0
 
 			marker.template.max_distance = max_distance
-			marker.template.fade_settings.distance_max = max_distance
-			marker.template.fade_settings.distance_min = max_distance - marker.template.evolve_distance * 2
-			marker.template.scale_settings.distance_max = max_distance
+
+			if marker.template.fade_settings then
+				marker.template.fade_settings.distance_max = max_distance
+				marker.template.fade_settings.distance_min = max_distance - (marker.template.evolve_distance or 0) * 2
+			end
+
+			if marker.template.scale_settings then
+				marker.template.scale_settings.distance_max = max_distance
+			end
 		end
 	end
 end

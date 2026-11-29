@@ -137,9 +137,10 @@ local function update_options_view(self)
 	ensure_category_ranges(widget_set)
 
 	local state_changed = false
+	local toggles = mod.category_toggles or {}
 
-	for i = 1, #mod.category_toggles do
-		local entry = mod.category_toggles[i]
+	for i = 1, #toggles do
+		local entry = toggles[i]
 		local enabled = mod:get(entry.setting_id) ~= false
 
 		if category_toggle_state[entry.setting_id] ~= enabled then

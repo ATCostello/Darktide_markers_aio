@@ -1,12 +1,31 @@
 local mod = get_mod("markers_aio")
 local PlayerUnitStatus = require("scripts/utilities/attack/player_unit_status")
 local fs = mod.frame_settings
-local function _player_needs_help(unit_data_extension)
+
+local colour_keys = {
+	player_assistance_default = {
+		"player_assistance_default_colour_R",
+		"player_assistance_default_colour_G",
+		"player_assistance_default_colour_B",
+	},
+	player_assistance_stalled = {
+		"player_assistance_stalled_colour_R",
+		"player_assistance_stalled_colour_G",
+		"player_assistance_stalled_colour_B",
+	},
+	player_assistance_active = {
+		"player_assistance_active_colour_R",
+		"player_assistance_active_colour_G",
+		"player_assistance_active_colour_B",
+	},
+}
+
+local function _player_needs_help(unit_data_extension, character_state_component)
 	if not unit_data_extension then
 		return false
 	end
 
-	local character_state_component = unit_data_extension:read_component("character_state")
+	character_state_component = character_state_component or unit_data_extension:read_component("character_state")
 	if not character_state_component then
 		return false
 	end
@@ -51,12 +70,14 @@ mod.update_player_assistance_markers = function(self, marker)
 		local skull_is_injecting = false
 
 		local unit_data_extension
+		local character_state_component
 
 		if mod.get_player_units()[unit] and Unit.alive(unit) then
 			unit_data_extension = ScriptUnit.has_extension(unit, "unit_data_system")
 
 			if unit_data_extension then
-				needs_help = _player_needs_help(unit_data_extension)
+				character_state_component = unit_data_extension:read_component("character_state") or nil
+				needs_help = _player_needs_help(unit_data_extension, character_state_component)
 				is_assisted = _player_is_assisted(unit_data_extension)
 			end
 		end
@@ -70,7 +91,14 @@ mod.update_player_assistance_markers = function(self, marker)
 		end
 
 		local widget = marker.widget
-		if not widget or not widget.style or not widget.style.background then
+		if not widget or not widget.content or not widget.style or not widget.style.background or not widget.style.icon then
+			return
+		end
+
+		local template = marker.template
+		local pt = fs.per_type and fs.per_type.player_assistance
+
+		if not template or not pt then
 			return
 		end
 
@@ -80,28 +108,26 @@ mod.update_player_assistance_markers = function(self, marker)
 
 		marker.markers_aio_type = "player_assistance"
 
-		local pt = fs.per_type.player_assistance
-
 		mod.set_colour(widget.style.background.color, mod.lookup_colour(fs.marker_background_colour))
-		marker.template.check_line_of_sight = pt.require_line_of_sight
-		marker.template.max_distance = pt.max_distance
-		marker.template.screen_clamp = pt.keep_on_screen
+		template.check_line_of_sight = pt.require_line_of_sight
+		template.max_distance = pt.max_distance
+		template.screen_clamp = pt.keep_on_screen
 		marker.block_screen_clamp = false
 
 		widget.content.icon = fs.player_assistance_icon
 
-		local character_state_component = unit_data_extension and unit_data_extension:read_component("character_state")
-			or nil
 		if character_state_component and PlayerUnitStatus.is_ledge_hanging(character_state_component) then
 			--
 		elseif fs and fs.servo_skull_equipped then
 			widget.content.icon = fs.player_assistance_servo_skull_icon
 		end
 
-		marker.template.icon_min_size[1] = 36
-		marker.template.icon_min_size[2] = 36
-		marker.template.icon_max_size[1] = 48
-		marker.template.icon_max_size[2] = 48
+		if template.icon_min_size and template.icon_max_size then
+			template.icon_min_size[1] = 36
+			template.icon_min_size[2] = 36
+			template.icon_max_size[1] = 48
+			template.icon_max_size[2] = 48
+		end
 
 		local colour_type = "player_assistance_default"
 		local border_key = "player_assistance_border_colour"
@@ -121,12 +147,14 @@ mod.update_player_assistance_markers = function(self, marker)
 			mod.set_colour(widget.style.ring.color, mod.lookup_colour(fs[border_key]))
 		end
 
+		local keys = colour_keys[colour_type]
+
 		mod.set_colour_argb(
 			widget.style.icon.color,
 			255,
-			fs[colour_type .. "_colour_R"],
-			fs[colour_type .. "_colour_G"],
-			fs[colour_type .. "_colour_B"]
+			fs[keys[1]],
+			fs[keys[2]],
+			fs[keys[3]]
 		)
 
 		marker.draw = true

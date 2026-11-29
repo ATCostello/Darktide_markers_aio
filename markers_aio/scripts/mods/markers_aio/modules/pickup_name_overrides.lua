@@ -5,6 +5,7 @@ local class_table = rawget(_G, "CLASS")
 local custom_name_by_key = {}
 local base_localize
 local reset_button_hook_installed = false
+local localization_hook_installed = false
 
 local function key_setting_id(key)
 	local suffix = string.gsub(key or "", "^loc_pickup_", "")
@@ -35,7 +36,6 @@ local function clean_base_name(value)
 	end
 
 	value = string.gsub(value, "{#.-}", "")
-	value = string.gsub(value, "{#reset%(%)%}", "")
 
 	if value == "" or string.sub(value, 1, 13) == "<unlocalized " then
 		return nil
@@ -143,9 +143,17 @@ local function refresh_pickup_name_overrides()
 	end
 end
 
+local refreshing_pickup_names = false
+
 local function refresh_pickup_names()
+	if refreshing_pickup_names then
+		return
+	end
+
+	refreshing_pickup_names = true
 	refresh_pickup_name_overrides()
 	mod.refresh_pickup_name_options()
+	refreshing_pickup_names = false
 end
 
 mod.refresh_pickup_names = refresh_pickup_names
@@ -294,16 +302,20 @@ mod.update_pickup_name_settings = function(setting_id)
 	refresh_pickup_names()
 end
 
-local localization_class = class_table and rawget(class_table, "LocalizationManager")
+local function install_localization_hook()
+	if localization_hook_installed then
+		return
+	end
 
-if localization_class and type(localization_class.localize) == "function" then
+	local localization_class = class_table and rawget(class_table, "LocalizationManager")
+
+	if not localization_class or type(localization_class.localize) ~= "function" then
+		return
+	end
+
 	base_localize = localization_class.localize
 
 	mod:hook(localization_class, "localize", function(func, self, key, ...)
-		if not base_localize then
-			base_localize = func
-		end
-
 		local custom = fs and fs.pickup_names_enable ~= false and key and custom_name_by_key[key]
 
 		if custom then
@@ -320,7 +332,11 @@ if localization_class and type(localization_class.localize) == "function" then
 	if type(localization_class.append_backend_localizations) == "function" then
 		mod:hook_safe(localization_class, "append_backend_localizations", refresh_pickup_names)
 	end
+
+	localization_hook_installed = true
 end
+
+install_localization_hook()
 
 local function install_reset_button_hook()
 	if reset_button_hook_installed then
@@ -364,6 +380,7 @@ if ui_manager_class then
 			return
 		end
 
+		install_localization_hook()
 		install_reset_button_hook()
 		refresh_pickup_names()
 	end

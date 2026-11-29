@@ -1082,12 +1082,12 @@ local function update_package_stage(dt)
 	end
 end
 
-local function walk_points(points, spacing, callback)
+local function walk_points(points, spacing, callback, callback_data)
 	local count = #points
 
 	if count < 2 then
 		if count == 1 then
-			callback(points[1]:unbox())
+			callback(points[1]:unbox(), callback_data)
 		end
 
 		return
@@ -1095,7 +1095,7 @@ local function walk_points(points, spacing, callback)
 
 	local prev = points[1]:unbox()
 
-	callback(prev)
+	callback(prev, callback_data)
 
 	for i = 2, count do
 		local cur = points[i]:unbox()
@@ -1107,7 +1107,7 @@ local function walk_points(points, spacing, callback)
 			local travelled = spacing
 
 			while travelled < distance do
-				callback(prev + direction * travelled)
+				callback(prev + direction * travelled, callback_data)
 
 				travelled = travelled + spacing
 			end
@@ -1175,7 +1175,7 @@ local function draw_line_route()
 	LineObject.dispatch(world, line_object)
 end
 
-local function add_dot_position(position)
+local function add_dot_position(position, up)
 	local line_object = state.line_object
 
 	if line_object then
@@ -1184,7 +1184,7 @@ local function add_dot_position(position)
 			state.draw_color,
 			position + Vector3(0, 0, ROUTE_Z_OFFSET),
 			DOT_RADIUS,
-			state.draw_up,
+			up,
 			16
 		)
 	end
@@ -1201,7 +1201,7 @@ local function draw_dot_route()
 	end
 
 	state.draw_color = get_route_color()
-	state.draw_up = Vector3.up()
+	local up = Vector3.up()
 
 	LineObject.reset(line_object)
 
@@ -1209,7 +1209,7 @@ local function draw_dot_route()
 		local points = state.route_points[r]
 
 		if points then
-			walk_points(points, DOT_SPACING, add_dot_position)
+			walk_points(points, DOT_SPACING, add_dot_position, up)
 		end
 	end
 
@@ -1465,21 +1465,6 @@ mod.update_spillway_path_route = function(dt)
 		if not legs or #legs == 0 then
 			return
 		end
-
-		local leg_summaries = {}
-		for i = 1, math.min(#legs, 5) do
-			local leg = legs[i]
-			local lbl = leg
-				and (
-					leg.path_label
-					or (leg.crossroad_id and leg.road_id and (tostring(leg.crossroad_id) .. ":" .. tostring(leg.road_id)))
-					or string.format("%s->%s", tostring(leg.from_order), tostring(leg.to_order))
-				)
-			if lbl then
-				leg_summaries[#leg_summaries + 1] = lbl
-			end
-		end
-		local summary = #leg_summaries > 0 and table.concat(leg_summaries, ", ") or "n/a"
 
 		start_state(legs, fx)
 	end

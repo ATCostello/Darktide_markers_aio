@@ -489,6 +489,7 @@ local function apply_ammo_status_marker_visuals(marker)
 				needy_icon_style.offset[2] = circle_offset_y
 				needy_icon_style.offset[3] = 13
 
+				widget.content.ammo_needy_icon = needy.icon
 				widget.content.ammo_status_circle = "content/ui/materials/hud/interactions/frames/mission_back"
 			end
 		else
@@ -1072,7 +1073,13 @@ mod.update_ammo_med_markers = function(self, marker)
 
 			update_ammo_status(marker, unit, player_unit)
 
-			mod.set_colour_argb(marker.widget.style.icon.color, 255, 255, 255, 255)
+			local widget = marker.widget
+
+			if not widget or not widget.style or not widget.content then
+				return
+			end
+
+			mod.set_colour_argb(widget.style.icon.color, 255, 255, 255, 255)
 
 			mod.set_colour(marker.widget.style.background.color, mod.lookup_colour(fs.marker_background_colour))
 
@@ -1087,16 +1094,9 @@ mod.update_ammo_med_markers = function(self, marker)
 
 			HUDElementInteractionSettings.max_spawn_distance_sq = interaction_max_distance * interaction_max_distance
 
-			if self.fade_settings then
-				self.fade_settings.distance_max = max_distance
-				self.fade_settings.distance_min = max_distance - (self.evolve_distance or 0) * 4
-			end
-
 			marker.template.max_distance = max_distance
 			marker.template.fade_settings.distance_max = max_distance
 			marker.template.fade_settings.distance_min = max_distance - (marker.template.evolve_distance or 0) * 8
-
-			local med_crate_pos = POSITION_LOOKUP[marker.unit]
 
 			if is_med_station then
 				marker.aio_check_line_of_sight = fs.med_station_require_line_of_sight
@@ -1121,7 +1121,14 @@ mod.update_ammo_med_markers = function(self, marker)
 				end
 
 				if fs.display_med_charges == true then
-					marker.widget.content.marker_text_ammo_med = tostring(remaining_charges)
+					local charge_text = remaining_charges == nil and "nil" or tostring(remaining_charges)
+
+					if marker._aio_charge_text ~= charge_text or marker._aio_charge_text_widget ~= marker.widget then
+						marker._aio_charge_text = charge_text
+						marker._aio_charge_text_widget = marker.widget
+					end
+
+					marker.widget.content.marker_text_ammo_med = marker._aio_charge_text
 				end
 
 				if fs.change_colour_for_ammo_charges == true then
@@ -1176,14 +1183,22 @@ mod.update_ammo_med_markers = function(self, marker)
 				local game_session_manager = state and state.game_session
 				local game_session = game_session_manager and game_session_manager:game_session()
 				local unit_spawner = state and state.unit_spawner
-				local game_object_id = unit_spawner and unit_spawner:game_object_id(unit)
+				local game_object_id = unit and Unit.alive(unit) and unit_spawner
+					and unit_spawner:game_object_id(unit) or nil
 				local remaining_charges = game_session
 					and game_object_id
 					and GameSession.game_object_field(game_session, game_object_id, "charges")
 
 				if marker.widget and marker.widget.style then
 					if fs.display_ammo_charges == true and marker.widget.content then
-						marker.widget.content.marker_text_ammo_med = tostring(remaining_charges)
+						local charge_text = remaining_charges == nil and "nil" or tostring(remaining_charges)
+
+						if marker._aio_charge_text ~= charge_text or marker._aio_charge_text_widget ~= marker.widget then
+							marker._aio_charge_text = charge_text
+							marker._aio_charge_text_widget = marker.widget
+						end
+
+						marker.widget.content.marker_text_ammo_med = marker._aio_charge_text
 					end
 
 					if fs.change_colour_for_ammo_charges == true and marker.widget.style.background then
@@ -1344,7 +1359,11 @@ mod.update_ammo_med_markers = function(self, marker)
 						marker.data.type = "medical_crate_deployable"
 					end
 
-					local charges, is_estimate = mod.get_proximityheal_medcrate_charges(unit)
+					local charges, is_estimate
+
+					if unit and Unit.alive(unit) then
+						charges, is_estimate = mod.get_proximityheal_medcrate_charges(unit)
+					end
 
 					if charges then
 						if charges == math.huge then
@@ -1364,7 +1383,13 @@ mod.update_ammo_med_markers = function(self, marker)
 								percentage_text = "~" .. tostring(math.min(100, range_low + 20)) .. "%"
 							end
 
-							marker.widget.content.marker_text = percentage_text
+							if marker._aio_med_percentage_text ~= percentage_text
+								or marker._aio_med_percentage_widget ~= marker.widget
+							then
+								marker._aio_med_percentage_text = percentage_text
+								marker._aio_med_percentage_widget = marker.widget
+								marker.widget.content.marker_text = percentage_text
+							end
 
 							mod.set_colour_argb(
 								marker.widget.style.icon.color,

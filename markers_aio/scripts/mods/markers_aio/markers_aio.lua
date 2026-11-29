@@ -16,9 +16,7 @@ mod:io_dofile("markers_aio/scripts/mods/markers_aio/utils/category_toggles")
 
 -- cached functions
 local has_extension = ScriptUnit.has_extension
-local vector_distance = Vector3.distance
 local vector_distance_squared = Vector3.distance_squared
-local vector_dot = Vector3.dot
 
 local function player_is_usable(player)
 	return type(player) == "table" and rawget(player, "__deleted") ~= true
@@ -158,6 +156,26 @@ local marker_types = {
 	"unknown",
 	"player_assistance",
 	"spillway_path",
+}
+
+local LOCALIZATION_CACHE_KEYS = {
+	"mod_marker_chest_name",
+	"mod_marker_item_name",
+	"mod_marker_medicae_station_name",
+	"mod_marker_heretical_idol_name",
+	"mod_marker_stimm_name",
+	"mod_marker_power_stimm_name",
+	"mod_marker_speed_stimm_name",
+	"mod_marker_boost_stimm_name",
+	"mod_marker_medic_stimm_name",
+	"mod_marker_broker_stimm_name",
+	"mod_marker_tome_name",
+	"mod_marker_material_name",
+	"mod_marker_luggable_name",
+	"mod_marker_expedition_name",
+	"mod_marker_event_name",
+	"mod_marker_servo_skull_name",
+	"mod_marker_unknown_name",
 }
 
 mod.build_settings = function()
@@ -761,26 +779,9 @@ mod.refresh_templates = function()
 
 		if loc and loc._string_cache then
 			local cache = loc._string_cache
-			local mod_names = {
-				"mod_marker_chest_name",
-				"mod_marker_item_name",
-				"mod_marker_medicae_station_name",
-				"mod_marker_heretical_idol_name",
-				"mod_marker_stimm_name",
-				"mod_marker_power_stimm_name",
-				"mod_marker_speed_stimm_name",
-				"mod_marker_boost_stimm_name",
-				"mod_marker_medic_stimm_name",
-				"mod_marker_broker_stimm_name",
-				"mod_marker_tome_name",
-				"mod_marker_material_name",
-				"mod_marker_luggable_name",
-				"mod_marker_expedition_name",
-				"mod_marker_event_name",
-				"mod_marker_servo_skull_name",
-				"mod_marker_unknown_name",
-			}
-			for _, key in ipairs(mod_names) do
+
+			for i = 1, #LOCALIZATION_CACHE_KEYS do
+				local key = LOCALIZATION_CACHE_KEYS[i]
 				local resolved = mod:localize(key)
 				if resolved and resolved ~= key then
 					cache[key] = resolved
@@ -915,26 +916,9 @@ mod:hook_safe(CLASS.HudElementWorldMarkers, "init", function(self)
 
 	if loc and loc._string_cache then
 		local cache = loc._string_cache
-		local mod_names = {
-			"mod_marker_chest_name",
-			"mod_marker_item_name",
-			"mod_marker_medicae_station_name",
-			"mod_marker_heretical_idol_name",
-			"mod_marker_stimm_name",
-			"mod_marker_power_stimm_name",
-			"mod_marker_speed_stimm_name",
-			"mod_marker_boost_stimm_name",
-			"mod_marker_medic_stimm_name",
-			"mod_marker_broker_stimm_name",
-			"mod_marker_tome_name",
-			"mod_marker_material_name",
-			"mod_marker_luggable_name",
-			"mod_marker_expedition_name",
-			"mod_marker_event_name",
-			"mod_marker_servo_skull_name",
-			"mod_marker_unknown_name",
-		}
-		for _, key in ipairs(mod_names) do
+
+		for i = 1, #LOCALIZATION_CACHE_KEYS do
+			local key = LOCALIZATION_CACHE_KEYS[i]
 			local resolved = mod:localize(key)
 			if resolved and resolved ~= key then
 				cache[key] = resolved
@@ -949,24 +933,31 @@ mod:hook_safe(CLASS.MissionObjectiveSystem, "hot_join_sync", function(self, send
 end)
 
 mod.get_marker_pickup_type = function(marker)
+	if not marker then
+		return nil
+	end
+
+	local unit = marker.unit
 	local cached = marker._aio_pickup_type
-	if cached ~= nil then
+
+	if cached ~= nil and marker._aio_pickup_type_unit == unit then
 		return cached
 	end
 
 	if
 		marker.type ~= "interaction"
-		or not marker.unit
+		or not unit
 		or not Unit
-		or type(marker.unit) ~= "userdata"
-		or not Unit.alive(marker.unit)
-		or not Unit.has_data(marker.unit, "pickup_type")
+		or type(unit) ~= "userdata"
+		or not Unit.alive(unit)
+		or not Unit.has_data(unit, "pickup_type")
 	then
-		return
+		return nil
 	end
 
-	local pickup_type = Unit.get_data(marker.unit, "pickup_type")
+	local pickup_type = Unit.get_data(unit, "pickup_type")
 	if pickup_type ~= nil then
+		marker._aio_pickup_type_unit = unit
 		marker._aio_pickup_type = pickup_type
 	end
 
@@ -1052,13 +1043,9 @@ local COLOUR_LOOKUP = {
 }
 
 mod.lookup_colour = function(colour_string)
-	local color = LOOKUP_COLOUR_DEFAULT
+	local color = colour_string and COLOUR_LOOKUP[colour_string] or nil
 
-	if colour_string then
-		color = COLOUR_LOOKUP[colour_string]
-	end
-
-	return color
+	return color or LOOKUP_COLOUR_DEFAULT
 end
 
 mod.get_marker_by_id = function(id)
@@ -1093,6 +1080,8 @@ local function compute_marker_scale(scale_settings, distance)
 			return scale_settings.scale_from
 		elseif distance < scale_settings.distance_min then
 			return scale_settings.scale_to
+		elseif scale_settings.distance_max == scale_settings.distance_min then
+			return scale_settings.scale_to
 		else
 			local distance_fade_fraction = 1
 				- (distance - scale_settings.distance_min)
@@ -1121,6 +1110,8 @@ HudElementWorldMarkers._get_fade = function(self, fade_settings, distance)
 		if distance > fade_settings.distance_max then
 			return_value = fade_settings.fade_from
 		elseif distance < fade_settings.distance_min then
+			return_value = fade_settings.fade_to
+		elseif fade_settings.distance_max == fade_settings.distance_min then
 			return_value = fade_settings.fade_to
 		else
 			local distance_fade_fraction = 1
@@ -1455,15 +1446,7 @@ end
 
 local toggle_check_complete = true
 
-mod.on_disabled = function(initial_call)
-	toggle_check_complete = false
-end
-mod.on_enabled = function(initial_call)
-	toggle_check_complete = false
-end
-
 HudElementWorldMarkers._calculate_markers = function(self, dt, t, input_service, ui_renderer, render_settings)
-	local marker_position_scratch = Vector3.zero()
 	self._next_update = self._next_update or 0
 	if t < self._next_update then
 		return
@@ -1572,6 +1555,7 @@ HudElementWorldMarkers._calculate_markers = function(self, dt, t, input_service,
 	local camera = get_valid_world_marker_camera(self)
 
 	if camera then
+		local marker_position_scratch = Vector3.zero()
 		local scale = ui_renderer.scale
 		local inverse_scale = ui_renderer.inverse_scale
 		local camera_position = Camera.local_position(camera)
@@ -1678,6 +1662,10 @@ HudElementWorldMarkers._calculate_markers = function(self, dt, t, input_service,
 						temp_array_markers_to_remove[#temp_array_markers_to_remove + 1] = marker
 					end
 
+					if update and not marker_position then
+						update = false
+					end
+
 					if update then
 						local position_offset = template.position_offset
 
@@ -1689,8 +1677,10 @@ HudElementWorldMarkers._calculate_markers = function(self, dt, t, input_service,
 
 						Vector3Box.store(marker.position, marker_position)
 
-						local delta = marker_position - camera_position
-						local distance_sq = Vector3.length_squared(delta)
+						local dx = marker_position.x - camera_position.x
+						local dy = marker_position.y - camera_position.y
+						local dz = marker_position.z - camera_position.z
+						local distance_sq = dx * dx + dy * dy + dz * dz
 
 						local max_distance_sq
 
@@ -1713,8 +1703,10 @@ HudElementWorldMarkers._calculate_markers = function(self, dt, t, input_service,
 						marker.distance = distance
 
 						if not out_of_reach then
-							local forward_dot_dir = vector_dot(camera_direction, delta)
-							local left_dot_dir = vector_dot(camera_left_direction, delta)
+							local forward_dot_dir = camera_direction.x * dx + camera_direction.y * dy
+								+ camera_direction.z * dz
+							local left_dot_dir = camera_left_direction.x * dx + camera_left_direction.y * dy
+								+ camera_left_direction.z * dz
 							local is_inside_frustum = Camera.inside_frustum(camera, marker_position) > 0
 
 							local angle = math.atan2(left_dot_dir, forward_dot_dir)
@@ -1838,7 +1830,7 @@ HudElementWorldMarkers._calculate_markers = function(self, dt, t, input_service,
 					local template = marker.template
 					local update_function = template and template.update_function
 
-					if update_function then
+					if update_function and marker.widget then
 						update_function(self, ui_renderer, marker.widget, marker, template, dt, t)
 					end
 
@@ -1888,7 +1880,10 @@ HudElementWorldMarkers._calculate_markers = function(self, dt, t, input_service,
 
 					if marker.aio_suppress then
 						marker.draw = false
-						marker.widget.alpha_multiplier = 0
+
+						if marker.widget then
+							marker.widget.alpha_multiplier = 0
+						end
 					end
 
 					if marker.draw or marker.markers_aio_type then
@@ -1980,8 +1975,12 @@ local function interaction_marker_spawn_distance_sq(interactee_unit, extension)
 end
 
 HudElementInteraction._update_interactee_data = function(self, interactee_unit, extension)
-	local interaction_position_scratch = Vector3.zero()
-	local parent = self._parent
+	local parent = self and self._parent
+
+	if not parent or not extension or not interactee_unit then
+		return
+	end
+
 	local player = parent:player()
 	local player_unit = get_player_unit(player)
 	local camera = get_valid_hud_camera(parent)
@@ -2004,21 +2003,29 @@ HudElementInteraction._update_interactee_data = function(self, interactee_unit, 
 	end
 
 	local interaction_units = self._interaction_units
-	local marker = nil
+
+	if not interaction_units then
+		return
+	end
 
 	local max_spawn_distance_sq = interaction_marker_spawn_distance_sq(interactee_unit, extension)
 
 	if interactee_unit ~= player_unit and render_marker and camera_position then
+		local interaction_position_scratch = Vector3.zero()
 		local interactee_position = Unit.world_position(interactee_unit, 1, interaction_position_scratch)
-		local distance_sq = vector_distance_squared(interactee_position, camera_position)
 
-		render_marker = distance_sq <= max_spawn_distance_sq
+		if interactee_position then
+			local distance_sq = vector_distance_squared(interactee_position, camera_position)
+
+			render_marker = distance_sq <= max_spawn_distance_sq
+		else
+			render_marker = false
+		end
 	end
 
 	if render_marker then
 		if not interaction_units[interactee_unit] then
 			interaction_units[interactee_unit] = {
-				extension = nil,
 				marker_id = nil,
 				requested = true,
 				extension = extension,
@@ -2226,10 +2233,6 @@ mod.adjust_scale = function(self, marker, ui_renderer, t, pt)
 	end
 
 	marker.scale = target
-
-	if marker._aio_scale_target ~= target then
-		marker._aio_scale_target = target
-	end
 
 	self:_apply_scale(widget, target)
 end
@@ -2485,12 +2488,14 @@ mod.reset_marker_visuals = function()
 end
 
 mod.on_disabled = function(initial_call)
+	toggle_check_complete = false
 	HudElementInteractionSettings.max_spawn_distance_sq = DEFAULT_HUD_INTERACTION_MAX_SPAWN_DISTANCE_SQ
 	mod.remove_mod_markers()
 	mod.reset_marker_visuals()
 end
 
 mod.on_enabled = function(initial_call)
+	toggle_check_complete = false
 	mod.remove_mod_markers()
 end
 

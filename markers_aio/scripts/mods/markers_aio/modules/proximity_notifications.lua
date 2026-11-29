@@ -10,7 +10,8 @@ local CHAT_EVENT = "system_chat_message"
 local COMBAT_FEED_EVENT = "event_add_combat_feed_message"
 
 local subtype_sets
-local markers_inside = {}
+local markers_inside = setmetatable({}, { __mode = "k" })
+local entered = {}
 
 local function get_subtype_sets()
 	if subtype_sets then
@@ -37,9 +38,15 @@ local function marker_proximity_subtype(marker, marker_type)
 		return nil
 	end
 
+	local unit = marker.unit
 	local cached = rawget(marker, "aio_proximity_subtype")
+
 	if cached ~= nil then
-		return cached
+		if rawget(marker, "aio_proximity_subtype_unit") == unit then
+			return cached
+		end
+
+		marker.aio_proximity_subtype = nil
 	end
 
 	local set = get_subtype_sets()[marker_type]
@@ -63,6 +70,7 @@ local function marker_proximity_subtype(marker, marker_type)
 	end
 
 	if pickup_type and set[pickup_type] then
+		marker.aio_proximity_subtype_unit = unit
 		marker.aio_proximity_subtype = pickup_type
 		return pickup_type
 	end
@@ -72,6 +80,7 @@ local function marker_proximity_subtype(marker, marker_type)
 			data and data._active_interaction_type == "health_station"
 			or mod.get_marker_extension(marker, "health_station_system")
 		then
+			marker.aio_proximity_subtype_unit = unit
 			marker.aio_proximity_subtype = "health_station"
 			return "health_station"
 		end
@@ -193,11 +202,23 @@ mod.clear_proximity_name_cache = function()
 end
 
 local function set_marker_inside(marker, inside)
-	marker._aio_proximity_inside = inside
+	if not marker then
+		return
+	end
 
 	if inside then
+		if marker._aio_proximity_inside then
+			return
+		end
+
+		marker._aio_proximity_inside = true
 		markers_inside[marker] = true
 	else
+		if not marker._aio_proximity_inside then
+			return
+		end
+
+		marker._aio_proximity_inside = false
 		markers_inside[marker] = nil
 	end
 end
@@ -245,7 +266,7 @@ mod.update_proximity_notifications = function(self, dt, t)
 		return
 	end
 
-	local entered = {}
+	table.clear(entered)
 
 	for i = 1, #markers do
 		local marker = markers[i]
@@ -301,9 +322,7 @@ mod.update_proximity_notifications = function(self, dt, t)
 		end
 	end
 
-	if next(entered) then
-		for _, name in pairs(entered) do
-			send_proximity_message(name)
-		end
+	for _, name in pairs(entered) do
+		send_proximity_message(name)
 	end
 end

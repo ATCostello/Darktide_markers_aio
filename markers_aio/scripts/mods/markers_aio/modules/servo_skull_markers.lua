@@ -2,12 +2,23 @@ local mod = get_mod("markers_aio")
 local PlayerUnitStatus = require("scripts/utilities/attack/player_unit_status")
 local fs = mod.frame_settings
 
-local function _is_decoder_active(minigame_extension)
-	if not minigame_extension then
-		return false
-	end
-	return minigame_extension:is_active()
-end
+local colour_keys = {
+	servo_skull_default = {
+		"servo_skull_default_colour_R",
+		"servo_skull_default_colour_G",
+		"servo_skull_default_colour_B",
+	},
+	servo_skull_stalled = {
+		"servo_skull_stalled_colour_R",
+		"servo_skull_stalled_colour_G",
+		"servo_skull_stalled_colour_B",
+	},
+	servo_skull_active = {
+		"servo_skull_active_colour_R",
+		"servo_skull_active_colour_G",
+		"servo_skull_active_colour_B",
+	},
+}
 
 mod.update_servo_skull_markers = function(self, marker)
 	if not fs.mod_enabled then
@@ -21,7 +32,8 @@ mod.update_servo_skull_markers = function(self, marker)
 		end
 
 		local decoder_ext = mod.get_marker_extension(marker, "decoder_device_system")
-		local is_decoding_terminal = decoder_ext and decoder_ext:unit_is_enabled() and not decoder_ext:is_finished()
+		local is_finished = decoder_ext and decoder_ext:is_finished() or false
+		local is_decoding_terminal = decoder_ext and decoder_ext:unit_is_enabled() and not is_finished
 
 		if not is_decoding_terminal then
 			return
@@ -30,7 +42,14 @@ mod.update_servo_skull_markers = function(self, marker)
 		local unit_data_extension = ScriptUnit.has_extension(unit, "unit_data_system")
 
 		local widget = marker.widget
-		if not widget or not widget.style or not widget.style.background then
+		if not widget or not widget.content or not widget.style or not widget.style.background or not widget.style.icon then
+			return
+		end
+
+		local template = marker.template
+		local pt = fs.per_type and fs.per_type.servo_skull
+
+		if not template or not pt then
 			return
 		end
 
@@ -40,69 +59,44 @@ mod.update_servo_skull_markers = function(self, marker)
 
 		marker.markers_aio_type = "servo_skull"
 
-		local pt = fs.per_type.servo_skull
-
 		mod.set_colour(widget.style.background.color, mod.lookup_colour(fs.marker_background_colour))
-		marker.template.check_line_of_sight = pt.require_line_of_sight
-		marker.template.max_distance = pt.max_distance
-		marker.template.screen_clamp = pt.keep_on_screen
+		template.check_line_of_sight = pt.require_line_of_sight
+		template.max_distance = pt.max_distance
+		template.screen_clamp = pt.keep_on_screen
 		marker.block_screen_clamp = false
 
 		local character_state_component = unit_data_extension and unit_data_extension:read_component("character_state")
 			or nil
 		if character_state_component and PlayerUnitStatus.is_ledge_hanging(character_state_component) then
 			--
-		elseif not is_decoding_terminal and fs and fs.servo_skull_equipped then
-			widget.content.icon = fs.servo_skull_icon
-		elseif is_decoding_terminal then
+		else
 			widget.content.icon = fs.decoding_icon
 		end
 
-		marker.template.icon_min_size[1] = 36
-		marker.template.icon_min_size[2] = 36
-		marker.template.icon_max_size[1] = 48
-		marker.template.icon_max_size[2] = 48
+		if template.icon_min_size and template.icon_max_size then
+			template.icon_min_size[1] = 36
+			template.icon_min_size[2] = 36
+			template.icon_max_size[1] = 48
+			template.icon_max_size[2] = 48
+		end
 
-		local minigame_extension = ScriptUnit.has_extension(unit, "minigame_system")
 		local colour_type = "servo_skull_default"
 		local border_key = "servo_skull_border_colour"
 		marker.servo_skull_pulse = false
 
-		if is_decoding_terminal then
-			if decoder_ext then
-				if decoder_ext:wait_for_restart() then
-					colour_type = "servo_skull_stalled"
-					border_key = "servo_skull_stalled_border_colour"
-					marker.servo_skull_pulse = fs.servo_skull_pulse_when_stalled
-					if fs and fs.servo_skull_equipped then
-						widget.content.icon = fs.servo_skull_icon
-					end
-				elseif
-					decoder_ext:started_decode()
-					and not decoder_ext:is_finished()
-					and decoder_ext:is_minigame_active()
-				then
-					colour_type = "servo_skull_active"
-					border_key = "servo_skull_active_border_colour"
-					marker.servo_skull_pulse = false
-					if fs and fs.servo_skull_equipped then
-						widget.content.icon = fs.servo_skull_icon
-					end
-				end
-			else
-				local interactee_extension = ScriptUnit.has_extension(unit, "interactee_system")
-				local player = mod.get_local_player()
-				local player_unit = mod.get_player_unit(player)
-
-				if minigame_extension and _is_decoder_active(minigame_extension) then
-					colour_type = "servo_skull_active"
-					border_key = "servo_skull_active_border_colour"
-					marker.servo_skull_pulse = false
-				elseif player_unit and interactee_extension and interactee_extension:show_marker(player_unit) then
-					colour_type = "servo_skull_stalled"
-					border_key = "servo_skull_stalled_border_colour"
-					marker.servo_skull_pulse = fs.servo_skull_pulse_when_stalled
-				end
+		if decoder_ext:wait_for_restart() then
+			colour_type = "servo_skull_stalled"
+			border_key = "servo_skull_stalled_border_colour"
+			marker.servo_skull_pulse = fs.servo_skull_pulse_when_stalled
+			if fs and fs.servo_skull_equipped then
+				widget.content.icon = fs.servo_skull_icon
+			end
+		elseif decoder_ext:started_decode() and not is_finished and decoder_ext:is_minigame_active() then
+			colour_type = "servo_skull_active"
+			border_key = "servo_skull_active_border_colour"
+			marker.servo_skull_pulse = false
+			if fs and fs.servo_skull_equipped then
+				widget.content.icon = fs.servo_skull_icon
 			end
 		end
 
@@ -110,12 +104,14 @@ mod.update_servo_skull_markers = function(self, marker)
 			mod.set_colour(widget.style.ring.color, mod.lookup_colour(fs[border_key]))
 		end
 
+		local keys = colour_keys[colour_type]
+
 		mod.set_colour_argb(
 			widget.style.icon.color,
 			255,
-			fs[colour_type .. "_colour_R"],
-			fs[colour_type .. "_colour_G"],
-			fs[colour_type .. "_colour_B"]
+			fs[keys[1]],
+			fs[keys[2]],
+			fs[keys[3]]
 		)
 
 		marker.draw = true
