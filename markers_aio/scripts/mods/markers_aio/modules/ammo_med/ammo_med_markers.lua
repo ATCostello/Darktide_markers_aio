@@ -830,9 +830,9 @@ mod.add_medkit_marker_and_proximity = function(self, unit)
 	-- add proximity circle to medkits, thanks Raindish! (From NumericUI)
 	if fs.display_med_ring == true and unit then
 		local package_path = "content/levels/training_grounds/missions/mission_tg_basic_combat_01"
+		local package_manager = Managers.package
 
-		if not Managers.package:has_loaded(package_path) then
-			Managers.package:load(package_path, "ammo_med_markers")
+		if not package_manager or not package_manager.has_loaded or not package_manager:has_loaded(package_path) then
 			return
 		end
 

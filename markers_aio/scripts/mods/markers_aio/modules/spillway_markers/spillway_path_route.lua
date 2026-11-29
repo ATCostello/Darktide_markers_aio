@@ -169,15 +169,28 @@ local function destroy_particles()
 	end
 end
 
+local function release_state_package()
+	if not (state and state.package_id) then
+		return
+	end
+
+	local package_manager = Managers.package
+
+	if package_manager and type(package_manager.release) == "function" then
+		package_manager:release(state.package_id)
+	end
+
+	state.package_id = nil
+	state.package_requested = false
+	state.package_loaded = false
+end
+
 local function destroy_state()
 	if state then
 		destroy_line_object()
 		destroy_units()
 		destroy_particles()
-
-		if state.package_id then
-			Managers.package:release(state.package_id)
-		end
+		release_state_package()
 	end
 
 	state = nil
@@ -1030,11 +1043,15 @@ local function update_package_stage(dt)
 		return
 	end
 
-	state.package_requested = true
+	local package_manager = Managers.package
 
-	if Managers.package and Managers.package.has_loaded and Managers.package:has_loaded(package_path) then
-		mod:info("[spillway_route] package '%s' is already loaded", package_path)
+	if not (package_manager and type(package_manager.load) == "function" and type(package_manager.has_loaded) == "function") then
+		state.package_failed = true
 
+		return
+	end
+
+	if package_manager:has_loaded(package_path) and not state.package_id then
 		state.package_loaded = true
 		state.stage = "render"
 
@@ -1049,13 +1066,20 @@ local function update_package_stage(dt)
 		return
 	end
 
+	state.package_requested = true
+
 	mod:info("[spillway_route] loading package '%s'", package_path)
 
-	state.package_id = Managers.package:load(package_path, PACKAGE_REFERENCE, function()
-		if state then
+	state.package_id = package_manager:load(package_path, PACKAGE_REFERENCE, function()
+		if state and state.package_id then
 			state.package_loaded = true
 		end
 	end)
+
+	if not state.package_id then
+		state.package_requested = false
+		state.package_failed = true
+	end
 end
 
 local function walk_points(points, spacing, callback)
