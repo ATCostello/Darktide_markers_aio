@@ -42,7 +42,13 @@ mod.update_servo_skull_markers = function(self, marker)
 		local unit_data_extension = ScriptUnit.has_extension(unit, "unit_data_system")
 
 		local widget = marker.widget
-		if not widget or not widget.content or not widget.style or not widget.style.background or not widget.style.icon then
+		if
+			not widget
+			or not widget.content
+			or not widget.style
+			or not widget.style.background
+			or not widget.style.icon
+		then
 			return
 		end
 
@@ -106,13 +112,7 @@ mod.update_servo_skull_markers = function(self, marker)
 
 		local keys = colour_keys[colour_type]
 
-		mod.set_colour_argb(
-			widget.style.icon.color,
-			255,
-			fs[keys[1]],
-			fs[keys[2]],
-			fs[keys[3]]
-		)
+		mod.set_colour_argb(widget.style.icon.color, 255, fs[keys[1]], fs[keys[2]], fs[keys[3]])
 
 		marker.draw = true
 		if not widget.removed then

@@ -1447,13 +1447,6 @@ end
 local toggle_check_complete = true
 
 HudElementWorldMarkers._calculate_markers = function(self, dt, t, input_service, ui_renderer, render_settings)
-	self._next_update = self._next_update or 0
-	if t < self._next_update then
-		return
-	end
-
-	self._next_update = t + 0.01
-
 	local fs = mod.frame_settings
 
 	if fs.mod_enabled then
@@ -1703,9 +1696,11 @@ HudElementWorldMarkers._calculate_markers = function(self, dt, t, input_service,
 						marker.distance = distance
 
 						if not out_of_reach then
-							local forward_dot_dir = camera_direction.x * dx + camera_direction.y * dy
+							local forward_dot_dir = camera_direction.x * dx
+								+ camera_direction.y * dy
 								+ camera_direction.z * dz
-							local left_dot_dir = camera_left_direction.x * dx + camera_left_direction.y * dy
+							local left_dot_dir = camera_left_direction.x * dx
+								+ camera_left_direction.y * dy
 								+ camera_left_direction.z * dz
 							local is_inside_frustum = Camera.inside_frustum(camera, marker_position) > 0
 

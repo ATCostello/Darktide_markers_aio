@@ -1045,7 +1045,13 @@ local function update_package_stage(dt)
 
 	local package_manager = Managers.package
 
-	if not (package_manager and type(package_manager.load) == "function" and type(package_manager.has_loaded) == "function") then
+	if
+		not (
+			package_manager
+			and type(package_manager.load) == "function"
+			and type(package_manager.has_loaded) == "function"
+		)
+	then
 		state.package_failed = true
 
 		return

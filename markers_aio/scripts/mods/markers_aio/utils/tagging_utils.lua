@@ -243,11 +243,7 @@ local function localize_display_name(display_name)
 
 	localized = mod:localize(display_name)
 
-	if
-		localized
-		and localized ~= ""
-		and not (string.byte(localized, 1) == 60 and string.byte(localized, -1) == 62)
-	then
+	if localized and localized ~= "" and not (string.byte(localized, 1) == 60 and string.byte(localized, -1) == 62) then
 		return localized
 	end
 

@@ -1183,8 +1183,8 @@ mod.update_ammo_med_markers = function(self, marker)
 				local game_session_manager = state and state.game_session
 				local game_session = game_session_manager and game_session_manager:game_session()
 				local unit_spawner = state and state.unit_spawner
-				local game_object_id = unit and Unit.alive(unit) and unit_spawner
-					and unit_spawner:game_object_id(unit) or nil
+				local game_object_id = unit and Unit.alive(unit) and unit_spawner and unit_spawner:game_object_id(unit)
+					or nil
 				local remaining_charges = game_session
 					and game_object_id
 					and GameSession.game_object_field(game_session, game_object_id, "charges")
@@ -1193,7 +1193,10 @@ mod.update_ammo_med_markers = function(self, marker)
 					if fs.display_ammo_charges == true and marker.widget.content then
 						local charge_text = remaining_charges == nil and "nil" or tostring(remaining_charges)
 
-						if marker._aio_charge_text ~= charge_text or marker._aio_charge_text_widget ~= marker.widget then
+						if
+							marker._aio_charge_text ~= charge_text
+							or marker._aio_charge_text_widget ~= marker.widget
+						then
 							marker._aio_charge_text = charge_text
 							marker._aio_charge_text_widget = marker.widget
 						end
@@ -1383,7 +1386,8 @@ mod.update_ammo_med_markers = function(self, marker)
 								percentage_text = "~" .. tostring(math.min(100, range_low + 20)) .. "%"
 							end
 
-							if marker._aio_med_percentage_text ~= percentage_text
+							if
+								marker._aio_med_percentage_text ~= percentage_text
 								or marker._aio_med_percentage_widget ~= marker.widget
 							then
 								marker._aio_med_percentage_text = percentage_text

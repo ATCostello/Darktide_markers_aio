@@ -84,13 +84,18 @@ for i = 1, #expedition_pickup_types do
 	local pickup_type = expedition_pickup_types[i]
 	local style = DEFAULT_STYLE
 
-	if string.find(pickup_type, "expedition_grenade", 1, true) or pickup_type == "expedition_deployable_force_field_pocketable" then
+	if
+		string.find(pickup_type, "expedition_grenade", 1, true)
+		or pickup_type == "expedition_deployable_force_field_pocketable"
+	then
 		style = PICKUP_STYLE
 	elseif string.find(pickup_type, "expedition_currency", 1, true) then
 		style = CURRENCY_STYLE
 	elseif string.find(pickup_type, "expedition_loot_heavy", 1, true) then
 		style = RELIQUARY_STYLE
-	elseif string.find(pickup_type, "expedition_loot_small", 1, true) or pickup_type == "expedition_loot_player_drop" then
+	elseif
+		string.find(pickup_type, "expedition_loot_small", 1, true) or pickup_type == "expedition_loot_player_drop"
+	then
 		style = REMNANT_STYLE
 	elseif string.find(pickup_type, "expedition_loot_crate", 1, true) then
 		style = CRATE_STYLE
