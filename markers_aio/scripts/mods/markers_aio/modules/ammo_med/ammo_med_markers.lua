@@ -3,7 +3,6 @@ local MarkerTemplate = mod:io_dofile("markers_aio/scripts/mods/markers_aio/modul
 
 local HudElementWorldMarkers = require("scripts/ui/hud/elements/world_markers/hud_element_world_markers")
 local Pickups = require("scripts/settings/pickup/pickups")
-local HUDElementInteractionSettings = require("scripts/ui/hud/elements/interaction/hud_element_interaction_settings")
 local WorldMarkerTemplateInteraction =
 	require("scripts/ui/hud/elements/world_markers/templates/world_marker_template_interaction")
 local UIWidget = require("scripts/managers/ui/ui_widget")
@@ -1087,12 +1086,6 @@ mod.update_ammo_med_markers = function(self, marker)
 			marker.block_screen_clamp = false
 
 			self._marker_templates[MarkerTemplate.name] = MarkerTemplate
-
-			local ammo_max_distance = tonumber(fs.ammo_med_max_distance) or 0
-			local med_max_distance = tonumber(fs.med_station_max_distance) or 0
-			local interaction_max_distance = math.max(ammo_max_distance, med_max_distance)
-
-			HUDElementInteractionSettings.max_spawn_distance_sq = interaction_max_distance * interaction_max_distance
 
 			marker.template.max_distance = max_distance
 			marker.template.fade_settings.distance_max = max_distance

@@ -3,7 +3,6 @@ local HereticalIdolTemplate =
 	mod:io_dofile("markers_aio/scripts/mods/markers_aio/modules/heretical_idols/heretical_idol_markers_template")
 
 local HudElementWorldMarkers = require("scripts/ui/hud/elements/world_markers/hud_element_world_markers")
-local HUDElementInteractionSettings = require("scripts/ui/hud/elements/interaction/hud_element_interaction_settings")
 local DestructibleExtension = require("scripts/extension_systems/destructible/destructible_extension")
 local UIWidget = require("scripts/managers/ui/ui_widget")
 
@@ -247,9 +246,6 @@ mod.update_marker_icon = function(self, marker)
 
 			marker.template.screen_clamp = fs.heretical_idol_keep_on_screen
 			marker.block_screen_clamp = false
-
-			local max_spawn_distance_sq = max_distance * max_distance
-			HUDElementInteractionSettings.max_spawn_distance_sq = max_spawn_distance_sq
 
 			marker.template.max_distance = max_distance
 			marker.template.fade_settings.distance_max = max_distance

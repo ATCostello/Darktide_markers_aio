@@ -4,7 +4,6 @@ local MarkerTemplate =
 
 local HudElementWorldMarkers = require("scripts/ui/hud/elements/world_markers/hud_element_world_markers")
 local Pickups = require("scripts/settings/pickup/pickups")
-local HUDElementInteractionSettings = require("scripts/ui/hud/elements/interaction/hud_element_interaction_settings")
 local WorldMarkerTemplateInteraction =
 	require("scripts/ui/hud/elements/world_markers/templates/world_marker_template_interaction")
 local UIWidget = require("scripts/managers/ui/ui_widget")
@@ -139,9 +138,6 @@ mod.update_chest_markers = function(self, marker)
 						current_marker.widget.alpha_multiplier = 0
 						current_marker.draw = false
 
-						local max_spawn_distance_sq = max_distance * max_distance
-						HUDElementInteractionSettings.max_spawn_distance_sq = max_spawn_distance_sq
-
 						if self.fade_settings then
 							self.fade_settings.distance_max = max_distance
 							self.fade_settings.distance_min = max_distance - self.evolve_distance * 2
@@ -226,9 +222,6 @@ mod.update_chest_markers = function(self, marker)
 			marker.block_screen_clamp = false
 
 			-- marker.widget.content.is_clamped = false
-
-			local max_spawn_distance_sq = max_distance * max_distance
-			HUDElementInteractionSettings.max_spawn_distance_sq = max_spawn_distance_sq
 
 			if self.fade_settings then
 				self.fade_settings.distance_max = max_distance

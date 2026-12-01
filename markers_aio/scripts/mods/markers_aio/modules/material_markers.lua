@@ -2,7 +2,6 @@ local mod = get_mod("markers_aio")
 
 local HudElementWorldMarkers = require("scripts/ui/hud/elements/world_markers/hud_element_world_markers")
 local Pickups = require("scripts/settings/pickup/pickups")
-local HUDElementInteractionSettings = require("scripts/ui/hud/elements/interaction/hud_element_interaction_settings")
 local WorldMarkerTemplateInteraction =
 	require("scripts/ui/hud/elements/world_markers/templates/world_marker_template_interaction")
 local UIWidget = require("scripts/managers/ui/ui_widget")
@@ -58,9 +57,6 @@ mod.update_material_markers = function(self, marker)
 			mod.set_colour(marker.widget.style.background.color, mod.lookup_colour(fs.marker_background_colour))
 			marker.template.screen_clamp = fs.material_keep_on_screen
 			marker.block_screen_clamp = false
-
-			local max_spawn_distance_sq = max_distance * max_distance
-			HUDElementInteractionSettings.max_spawn_distance_sq = max_spawn_distance_sq
 
 			if self.fade_settings then
 				self.fade_settings.distance_max = max_distance

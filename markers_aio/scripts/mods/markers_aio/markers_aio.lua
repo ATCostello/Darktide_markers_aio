@@ -9,6 +9,9 @@ local UIScenegraph = require("scripts/managers/ui/ui_scenegraph")
 local UISettings = require("scripts/settings/ui/ui_settings")
 local SpecialRulesSettings = require("scripts/settings/ability/special_rules_settings")
 local CompanionServoSkullSettings = require("scripts/settings/companion/companion_servo_skull_settings")
+local HudElementInteractionSettings = require("scripts/ui/hud/elements/interaction/hud_element_interaction_settings")
+
+local DEFAULT_HUD_INTERACTION_MAX_SPAWN_DISTANCE_SQ = HudElementInteractionSettings.max_spawn_distance_sq
 
 mod.frame_settings = {}
 mod._aio_frame = 0
@@ -160,6 +163,57 @@ local marker_types = {
 	"player_assistance",
 	"spillway_path",
 }
+
+local INTERACTION_SPAWN_DISTANCE_TYPES = {
+	"ammo_med",
+	"chest",
+	"heretical_idol",
+	"material",
+	"stimm",
+	"tome",
+}
+
+mod.update_interaction_spawn_distance = function()
+	local fs = mod.frame_settings
+
+	if not fs.mod_enabled then
+		HudElementInteractionSettings.max_spawn_distance_sq = DEFAULT_HUD_INTERACTION_MAX_SPAWN_DISTANCE_SQ
+
+		return
+	end
+
+	local enable = fs.enable
+	local per_type = fs.per_type
+
+	if not enable or not per_type then
+		return
+	end
+
+	local max_spawn_distance_sq = tonumber(DEFAULT_HUD_INTERACTION_MAX_SPAWN_DISTANCE_SQ) or 0
+
+	for i = 1, #INTERACTION_SPAWN_DISTANCE_TYPES do
+		local marker_type = INTERACTION_SPAWN_DISTANCE_TYPES[i]
+
+		if enable[marker_type] then
+			local type_settings = per_type[marker_type]
+			local distance = type_settings and tonumber(type_settings.max_distance)
+
+			if distance and distance > 0 then
+				max_spawn_distance_sq = math.max(max_spawn_distance_sq, distance * distance)
+			end
+		end
+	end
+
+	if enable.ammo_med then
+		local med_station_distance = tonumber(fs.med_station_max_distance)
+
+		if med_station_distance and med_station_distance > 0 then
+			max_spawn_distance_sq = math.max(max_spawn_distance_sq, med_station_distance * med_station_distance)
+		end
+	end
+
+	HudElementInteractionSettings.max_spawn_distance_sq = max_spawn_distance_sq
+end
 
 local LOCALIZATION_CACHE_KEYS = {
 	"mod_marker_chest_name",
@@ -561,6 +615,8 @@ mod.build_settings = function()
 	fs.expedition_colour_R = mod:get("expedition_colour_R")
 	fs.expedition_colour_G = mod:get("expedition_colour_G")
 	fs.expedition_colour_B = mod:get("expedition_colour_B")
+
+	mod.update_interaction_spawn_distance()
 end
 
 mod._runtime_state_timer = 0
@@ -1947,10 +2003,7 @@ HudElementWorldMarkers._calculate_markers = function(self, dt, t, input_service,
 	end
 end
 
-local HudElementInteractionSettings = require("scripts/ui/hud/elements/interaction/hud_element_interaction_settings")
 local HudElementInteraction = require("scripts/ui/hud/elements/interaction/hud_element_interaction")
-
-local DEFAULT_HUD_INTERACTION_MAX_SPAWN_DISTANCE_SQ = HudElementInteractionSettings.max_spawn_distance_sq
 
 local function interaction_marker_spawn_distance_sq(interactee_unit, extension)
 	local max_distance_sq = HudElementInteractionSettings
@@ -2195,10 +2248,7 @@ mod.adjust_los_requirement = function(marker, pt)
 	end
 end
 
-local SCALE_EPSILON = 0.001
-local SCALE_SNAP_EPSILON = 0.005
 local SCALE_LERP_MULTIPLIER = 0.2
-local math_abs = math.abs
 local math_lerp = math.lerp
 
 mod.adjust_scale = function(self, marker, ui_renderer, t, pt)
@@ -2279,15 +2329,6 @@ HudElementWorldMarkers._apply_scale = function(self, widget, scale)
 		return
 	end
 
-	local applied_scale = widget._aio_applied_scale
-	local scale_difference = applied_scale and math_abs(applied_scale - scale) or math.huge
-
-	if scale_difference < SCALE_EPSILON then
-		return
-	end
-
-	local snap = scale_difference < SCALE_SNAP_EPSILON
-
 	for i = 1, #cache do
 		local entry = cache[i]
 
@@ -2297,28 +2338,26 @@ HudElementWorldMarkers._apply_scale = function(self, widget, scale)
 			local target_1 = default[1] * scale
 			local target_2 = default[2] * scale
 
-			size[1] = snap and target_1 or math_lerp(size[1], target_1, SCALE_LERP_MULTIPLIER)
-			size[2] = snap and target_2 or math_lerp(size[2], target_2, SCALE_LERP_MULTIPLIER)
+			size[1] = math_lerp(size[1], target_1, SCALE_LERP_MULTIPLIER)
+			size[2] = math_lerp(size[2], target_2, SCALE_LERP_MULTIPLIER)
 		elseif entry.offset then
 			local offset = entry.offset
 			local default = entry.default_offset
 			local target_1 = default[1] * scale
 			local target_2 = default[2] * scale
 
-			offset[1] = snap and target_1 or math_lerp(offset[1], target_1, SCALE_LERP_MULTIPLIER)
-			offset[2] = snap and target_2 or math_lerp(offset[2], target_2, SCALE_LERP_MULTIPLIER)
+			offset[1] = math_lerp(offset[1], target_1, SCALE_LERP_MULTIPLIER)
+			offset[2] = math_lerp(offset[2], target_2, SCALE_LERP_MULTIPLIER)
 		elseif entry.pivot then
 			local pivot = entry.pivot
 			local default = entry.default_pivot
 			local target_1 = default[1] * scale
 			local target_2 = default[2] * scale
 
-			pivot[1] = snap and target_1 or math_lerp(pivot[1], target_1, SCALE_LERP_MULTIPLIER)
-			pivot[2] = snap and target_2 or math_lerp(pivot[2], target_2, SCALE_LERP_MULTIPLIER)
+			pivot[1] = math_lerp(pivot[1], target_1, SCALE_LERP_MULTIPLIER)
+			pivot[2] = math_lerp(pivot[2], target_2, SCALE_LERP_MULTIPLIER)
 		end
 	end
-
-	widget._aio_applied_scale = scale
 end
 
 mod.adjust_distance_visibility = function(marker, pt)
@@ -2494,6 +2533,7 @@ end
 
 mod.on_enabled = function(initial_call)
 	toggle_check_complete = false
+	mod._frame_settings_dirty = true
 	mod.remove_mod_markers()
 end
 
