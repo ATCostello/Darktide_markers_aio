@@ -24,5 +24,6 @@ return {
         "packages/ui/views/scanner_display_view/scanner_display_view",
         "packages/ui/views/system_view/system_view",
         "packages/ui/views/mission_voting_view/mission_voting_view",
+        "packages/ui/views/inventory_background_view/inventory_background_view"
     },
 }
