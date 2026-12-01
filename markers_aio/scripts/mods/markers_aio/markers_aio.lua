@@ -1,5 +1,8 @@
 local mod = get_mod("markers_aio")
 
+local hold_packages = mod:io_dofile("markers_aio/scripts/mods/markers_aio/utils/package_hold")
+hold_packages()
+
 local HudElementWorldMarkers = require("scripts/ui/hud/elements/world_markers/hud_element_world_markers")
 local UIWidget = require("scripts/managers/ui/ui_widget")
 local UIScenegraph = require("scripts/managers/ui/ui_scenegraph")
