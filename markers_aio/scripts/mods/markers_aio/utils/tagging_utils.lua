@@ -93,10 +93,12 @@ end
 HudElementSmartTagging._handle_selected_marker = function(self, marker)
 	local marker_template = marker.template
 	local tag_id = marker_template.get_smart_tag_id and marker_template.get_smart_tag_id(marker)
+	
 	if tag_id then
-		self:_trigger_smart_tag_interaction(tag_id)
+		self:_trigger_smart_tag_interaction_markers(tag_id, marker.unit)
 	else
 		local marker_unit = marker.unit
+
 		if marker_unit then
 			self:_trigger_smart_tag_unit_contextual(marker_unit)
 		end
@@ -200,7 +202,7 @@ local function resolve_marker_display_name(hud_element, marker, player_unit)
 			local smart_tag_extension = has_extension(marker_unit, "smart_tag_system")
 
 			if smart_tag_extension then
-				local extension_tag_id = smart_tag_extension:tag_id()
+				local extension_tag_id = smart_tag_extension:tag_ids()
 
 				if not tag_id and extension_tag_id and smart_tag_system then
 					local tag = smart_tag_system:tag_by_id(extension_tag_id)

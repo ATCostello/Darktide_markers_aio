@@ -8,6 +8,7 @@ local ARCHETYPE_SYMBOLS = {
 	adamant = "",
 	broker = "",
 	cryptic = "",
+	dauntless = "",
 }
 
 mod.get_archetype_symbol = function(archetype)
