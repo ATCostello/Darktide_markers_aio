@@ -105,6 +105,31 @@ HudElementSmartTagging._handle_selected_marker = function(self, marker)
 	end
 end
 
+HudElementSmartTagging._trigger_smart_tag_interaction = function(self, tags, target_unit, is_double_tag)
+	local parent = self._parent
+	local player_unit = parent and parent:player_unit()
+	local extension_manager = Managers.state and Managers.state.extension
+	local smart_tag_system = extension_manager and extension_manager:system("smart_tag_system")
+	local has_interact = false
+
+	if tags and player_unit and smart_tag_system then
+		for i = 1, #tags do
+			local tag_id = tags[i]
+			local success = smart_tag_system:trigger_tag_interaction(tag_id, player_unit, target_unit, is_double_tag)
+
+			if success then
+				has_interact = true
+
+				break
+			end
+		end
+	end
+
+	if not has_interact and target_unit and player_unit and smart_tag_system then
+		self:_trigger_smart_tag_unit_contextual(target_unit, is_double_tag)
+	end
+end
+
 local function clean_display_name(display_name)
 	if display_name == "n/a" or display_name == "" then
 		return nil

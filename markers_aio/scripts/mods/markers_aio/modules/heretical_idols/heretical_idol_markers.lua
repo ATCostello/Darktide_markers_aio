@@ -50,10 +50,18 @@ DestructibleExtension.update = function(self, unit, dt, t)
 	end
 
 	if self._collectible_data and mod.frame_settings.mod_enabled then
+		local destruction_info = self._destruction_info
+		local current_stage_index = destruction_info and destruction_info.current_stage_index
 		local collectible_unit = self._collectible_data.unit
 		local section_id = self._collectible_data.section_id
 
-		if collectible_unit and section_id and mod.current_heretical_idol_markers[section_id] ~= collectible_unit then
+		if
+			current_stage_index
+			and current_stage_index > 0
+			and collectible_unit
+			and section_id
+			and mod.current_heretical_idol_markers[section_id] ~= collectible_unit
+		then
 			mod.add_heretical_idol_marker(self, collectible_unit, section_id)
 		end
 	end
@@ -200,17 +208,19 @@ mod.remove_heretical_idol_marker = function(self, unit, section_id)
 
 	if self and self._world_markers_list and unit then
 		for _, marker in pairs(self._world_markers_list) do
-			if marker and marker.markers_aio_type == "heretical_idol" then
-				if marker.unit == unit then
-					marker.draw = false
+			if
+				marker
+				and marker.unit == unit
+				and (marker.markers_aio_type == "heretical_idol" or marker.type == HereticalIdolTemplate.name)
+			then
+				marker.draw = false
 
-					if marker.widget then
-						marker.widget.visible = false
-						marker.widget.alpha_multiplier = 0
-					end
-
-					Managers.event:trigger("remove_world_marker", marker.id)
+				if marker.widget then
+					marker.widget.visible = false
+					marker.widget.alpha_multiplier = 0
 				end
+
+				Managers.event:trigger("remove_world_marker", marker.id)
 			end
 		end
 	end
