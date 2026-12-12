@@ -115,9 +115,11 @@ end
 
 local function destroy_line_object()
 	if state and state.line_object and state.world and state.world == get_world() then
-		LineObject.reset(state.line_object)
-		LineObject.dispatch(state.world, state.line_object)
-		World.destroy_line_object(state.world, state.line_object)
+		if type(state.line_object) ~= "userdata" then
+			LineObject.reset(state.line_object)
+			LineObject.dispatch(state.world, state.line_object)
+			World.destroy_line_object(state.world, state.line_object)
+		end
 	end
 
 	if state then
