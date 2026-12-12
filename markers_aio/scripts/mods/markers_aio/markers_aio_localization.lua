@@ -4034,11 +4034,12 @@ local loc = {
 	},
 	spillway_path_route_fx = {
 		en = "Safe path route style",
+		["zh-cn"] = "安全路径样式",
 	},
 	spillway_path_route_fx_tooltip = {
 		en = "Visual style used to draw the safe path routes between path markers. (On Spillway map)\n",
 		ru = "Визуальный стиль, используемый для отрисовки маршрутов Spillway между нумерованными маркерами пути.\nПунктирная линия, Стрелки, Точки: линии без дополнительных ресурсов.\nДым, Пламя, Молнии, Варп, Маяки: эффекты частиц вдоль маршрута (загружают пакет эффекта; при недоступности заменяются пунктиром).",
-		["zh-cn"] = "用于绘制 Spillway 编号路径标记之间路线的视���样式。\n虚线、箭头、圆点：无需额外资源。\n烟雾、火焰、闪电、灵能、信标：沿路线放置的粒子效果（加载效果资源包，不可用时回退为虚线）。",
+		["zh-cn"] = "用于绘制 Spillway 编号路径标记之间路线的视觉样式。\n虚线、箭头、圆点：无需额外资源。\n烟雾、火焰、闪电、灵能、信标：沿路线放置的粒子效果（加载效果资源包，不可用时回退为虚线）。",
 		["zh-tw"] = "用於繪製 Spillway 編�������路徑標記之間路線的視覺樣式。\n虛線、箭頭、圓點：無需額外資源。\n煙霧、火焰、閃電、靈能、信標：沿路線放置的粒子效果（載入效果資源包，不可用時回退為虛線）。",
 	},
 	spillway_path_route_thickness_tooltip = {
@@ -4482,18 +4483,22 @@ local loc = {
 	change_colour_for_ammo_charges_4 = {
 		en = "4 Charges Left Colour",
 		["zh-tw"] = "剩餘 4 次使用時的顏色",
+		["zh-cn"] = "剩余 4 次使用时的颜色",
 	},
 	change_colour_for_ammo_charges_3 = {
 		en = "3 Charges Left Colour",
 		["zh-tw"] = "剩餘 3 次使用時的顏色",
+		["zh-cn"] = "剩余 3 次使用时的颜色",
 	},
 	change_colour_for_ammo_charges_2 = {
 		en = "2 Charges Left Colour",
 		["zh-tw"] = "剩餘 2 次使用時的顏色",
+		["zh-cn"] = "剩余 2 次使用时的颜色",
 	},
 	change_colour_for_ammo_charges_1 = {
 		en = "1 Charges Left Colour",
 		["zh-tw"] = "剩餘 1 次使用時的顏色",
+		["zh-cn"] = "剩余 1 次使用时的颜色",
 	},
 	change_colour_for_ammo_charges_4_R = {
 		en = "R",
